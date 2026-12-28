@@ -4,18 +4,19 @@
   calibrate   re-run the backtests that set the model's error sizes and fundamentals coefficients
   forecast    run the forecast on the latest snapshot and write site/data/*.json
   site        rebuild site/index.html from page/index.html
-  daily       fetch + forecast + site            (what the scheduler runs)
+  results     put the final pre-election forecast back on the page and score it against the results (--force: re-download results)
+  daily       fetch + forecast + site            (ran every day until the election)
   all         fetch + calibrate + forecast + site (first run, or after changing methods)
 """
 from __future__ import annotations
 import argparse, json, logging, os, sys, time
+from datetime import date
 from . import config as C
 
 log = logging.getLogger('forecast')
 
 def step_fetch(args):
     from .fetch import fetch_daily
-    from datetime import date
     info = fetch_daily(date.fromisoformat(args.date) if args.date else None, force=args.force)
     log.info('fetched %s', info)
 
@@ -61,9 +62,16 @@ def step_site(args):
     from .site import build, build_inline
     log.info('site written to %s and %s', build(), build_inline())
 
+def step_results(args):
+    from . import results
+    if args.force: results.fetch()
+    for s in results.write()[:2]:
+        log.info('%s: Democrats %d seats (forecast %s, 80%% range %s-%s) | %d of %d races called right | average lean D%+.1f',
+                 s['chamber'], s['dem_seats'], s['forecast_median'], s['forecast_p10'], s['forecast_p90'], s['called_right'], s['races'], s['avg_lean'])
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('step', choices=['fetch', 'calibrate', 'forecast', 'site', 'daily', 'all'])
+    ap.add_argument('step', choices=['fetch', 'calibrate', 'forecast', 'site', 'results', 'daily', 'all'])
     ap.add_argument('--date', help='use (or fetch into) the snapshot for this date')
     ap.add_argument('--force', action='store_true', help='re-download pages already saved today')
     ap.add_argument('--quick', action='store_true', help='skip the slow parts (sensitivity runs, joint-model backtest)')
@@ -71,8 +79,11 @@ def main(argv=None):
     logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s')
     if args.date: os.environ['FORECAST_ASOF'] = args.date
     C.ensure_dirs()
-    plan = {'fetch': [step_fetch], 'calibrate': [step_calibrate], 'forecast': [step_forecast], 'site': [step_site],
+    plan = {'fetch': [step_fetch], 'calibrate': [step_calibrate], 'forecast': [step_forecast], 'site': [step_site], 'results': [step_results, step_site],
             'daily': [step_fetch, step_forecast, step_site], 'all': [step_fetch, step_calibrate, step_forecast, step_site]}[args.step]
+    if step_forecast in plan and date.today() > C.ELECTION_DAY and not args.date:
+        raise SystemExit('The election is over: a new run would replace the final forecast on the page. To replay a stored day, pass --date '
+                         '(then run "results" to put the final forecast and its scores back).')
     for f in plan: f(args)
 
 if __name__ == '__main__':

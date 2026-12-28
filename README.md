@@ -1,11 +1,22 @@
 # 2026 Senate & House forecast
 
-A reproducible forecast of every 2026 U.S. Senate and House race. It fetches the latest public polls, ratings and campaign-finance filings, re-runs the model, and rewrites the data files the web page reads, so the page updates whenever the data is refreshed.
+A reproducible forecast of every 2026 U.S. Senate and House race, scored against the results. Live at https://election.cyclingscientist.com.
+
+It ran daily until Election Day: fetch public polls, ratings and campaign-finance filings, re-run the model, rewrite the data files the web page reads. **The forecast is now finished.** The page shows the last forecast made before the polls closed (2026-11-03) next to what happened.
+
+| | Forecast (median, 80% range) | Result |
+|---|---|---|
+| Senate, Democratic seats | 51 (47–55), 61.3% chance of control | 56 |
+| House, Democratic seats | 229 (214–246), 84.4% chance of control | 260 |
+| Races won by the favorite | | 435 of 470 (56 of 83 competitive) |
+
+It had the right party in both chambers, but both totals landed above its 80% range, and 34 of the 35 races the favorite lost were won by Democrats.
 
 ```
 make install      # dependencies (Python 3.11+)
 make all          # first run: fetch everything, run every backtest, forecast, build the page   (~8 min)
-make daily        # each day after: fetch today's data, forecast, rebuild the page              (~5 min)
+make daily        # each day after, until the election: fetch, forecast, rebuild the page        (~5 min)
+make results      # score the final forecast against the results and rebuild the page           (seconds)
 make serve        # view the page at http://localhost:8000
 make edit         # open the marimo notebooks
 make reports      # run every notebook and save HTML reports to reports/
@@ -23,6 +34,9 @@ calibrate ──► data/calibration/*.json  backtests that SET the model's numb
 forecast ──► site/data/*.json          what the page reads (races, chamber odds, seat distributions, polls, backtests, history)
          ──► data/history/<date>/      a full copy of each day's outputs
          ──► data/history/forecast_history.csv   one row per day (the "forecast over time" chart)
+
+results ──► site/data/                 the final forecast's files, with each race's result added, plus results_summary and results_chances
+        ◄── data/results/              Wikipedia's 2026 Senate and House election pages, as downloaded on the date in FETCHED
 
 site ──► site/index.html               page/index.html + a small loader that reads site/data/*.json
      ──► site/forecast_standalone.html the same page with the data embedded (one file you can email or open from disk)
@@ -57,16 +71,22 @@ Each notebook runs on its own (`marimo edit notebooks/05_forecast.py`), as a rea
 
 Settings live in `forecast/config.py` (`MODEL`); calibrated ones are overwritten from `data/calibration/` at run time.
 
-## Running it every day — pick one
+## Scoring the forecast
 
-1. **GitHub Actions + GitHub Pages** (no machine needed). Push this folder to a GitHub repo, enable Pages with "GitHub Actions" as the source. `.github/workflows/daily.yml` runs at 6:17 am Pacific: `make daily`, `make reports`, commits the day's data, and publishes `site/` (with the notebook reports under `/reports/`).
-2. **Your own machine or a server.** `scripts/run_daily.sh` runs the pipeline; add it to cron. Set `FORECAST_S3=s3://bucket/path` to sync the page to S3.
-3. **A Claude scheduled task** that refreshes the Claude dashboard. See `CLAUDE_DASHBOARD.md`.
+`make results` reads `data/history/2026-11-03/` exactly as it was stored on Election Day (`FINAL_FORECAST` in `forecast/config.py`), adds the result of every race from `data/results/`, and writes the page's data. It stops without writing if any of the 470 races has no clear winner, or a margin that disagrees with the winner. Add `--force` (`python -m forecast.pipeline results --force`) to download the result pages again first.
+
+* A margin is the gap between the leading candidate on each side, using the final round where there was a runoff or ranked-choice count. 451 races have one; the others had no Democrat or no Republican in the final round.
+* The results were checked on 2026-12-28 against the Associated Press counts published by NPR. Every winner matched, apart from the LA-5 and LA-6 runoffs, which that feed doesn't include; those were checked against Roll Call. All but two of the 449 margins it covers agreed within 0.3 points; IL-13 and IL-15, not yet marked certified there, were within 0.6.
+* Forecasts stored after November 3 stay in `data/history/` but are not shown or scored: they were made after the election, from pages already being edited with results.
+
+## Publishing
+
+`.github/workflows/publish.yml` publishes `site/` to GitHub Pages, with the notebook reports under `/reports/`, whenever a push to `main` changes the page. Nothing runs on a schedule, and `make daily` and `make forecast` refuse to run without a date now that the election is over, so the final forecast can't be overwritten by accident. `data/raw/LATEST` points at the final forecast's data, which is what the notebooks open.
 
 ## Reproducing a past day
 
-Every daily snapshot is kept in `data/raw/<date>/`. `python -m forecast.pipeline forecast --date 2026-10-29` re-runs that day; the simulation uses a fixed seed, so results are identical (`make test` checks this).
+Every daily snapshot is kept in `data/raw/<date>/`. `python -m forecast.pipeline forecast --date 2026-10-29` re-runs that day; the simulation uses a fixed seed, so results are identical (`make test` checks this). Run `make results` afterwards to put the final forecast back on the page.
 
 ## Sources
 
-PollCheck (pollcheck.co.uk, compiled from Wikipedia) · Wikipedia 2026 House, House ratings and Senate pages (CC BY-SA) · FiveThirtyEight `pollster-ratings` data (CC BY 4.0) · FEC bulk candidate summaries · Wikipedia 2018–2024 House results. Be polite to Wikipedia: the fetcher pauses between pages and backs off on rate limits; set `FORECAST_UA` to a contact address.
+PollCheck (pollcheck.co.uk, compiled from Wikipedia) · Wikipedia 2026 House, House ratings and Senate pages (CC BY-SA) · FiveThirtyEight `pollster-ratings` data (CC BY 4.0) · FEC bulk candidate summaries · Wikipedia 2018–2024 House results and 2026 results. Be polite to Wikipedia: the fetcher pauses between pages and backs off on rate limits; set `FORECAST_UA` to a contact address.

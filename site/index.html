@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>2026 Senate &amp; House forecast by state</title>
+<title>2026 Senate &amp; House forecast, and how it did</title>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
 <style>
 :root {
@@ -29,7 +29,7 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); }
 <script>
 /* Minimal stand-in for the dashboard runtime: loads data/<id>.json and runs the page's drawings. */
 window.dash = (function () {
-  const ids = ["races", "chamber_summary", "seat_distribution", "national", "polls", "backtest", "calibration", "error_structure", "sensitivity", "history", "scenarios", "poll_misses"];
+  const ids = ["races", "chamber_summary", "seat_distribution", "national", "polls", "backtest", "calibration", "error_structure", "sensitivity", "history", "scenarios", "poll_misses", "results_summary", "results_chances"];
   const store = {}, draws = {}, hooks = [];
   ids.forEach((id) => { store[id] = { status: 'loading', data: [] }; });
   const run = (name) => document.querySelectorAll('[data-draw="' + name + '"]').forEach((el) => {
@@ -85,7 +85,8 @@ window.dash = (function () {
 .fc .seg button { font: inherit; font-size: var(--cds-font-size-caption); padding: var(--cds-pad-xs) var(--cds-pad-sm); border: 0; background: var(--color-bg); color: var(--color-fg); cursor: pointer; }
 .fc .seg button[aria-pressed=true] { background: var(--color-fg); color: var(--color-bg); }
 .fc label.chk { font-size: var(--cds-font-size-caption); display: inline-flex; gap: var(--cds-gap-xs); align-items: center; }
-.fc .states { display: grid; gap: var(--cds-gap-md); }
+.fc .states { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--cds-gap-md); }
+.fc .card { min-width: 0; }
 .fc .stcard h3 { display: flex; gap: var(--cds-gap-sm); align-items: baseline; flex-wrap: wrap; margin-bottom: var(--cds-gap-sm); }
 .fc .tbl { width: 100%; overflow-x: auto; }
 .fc table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
@@ -108,16 +109,60 @@ window.dash = (function () {
 .fc .method p, .fc .method li { font-size: var(--cds-font-size-body); line-height: 1.55; }
 .fc .method ul { padding-left: 1.2rem; margin: 0 0 var(--cds-gap-sm); }
 .fc a { color: inherit; }
+.fc .pW { background: rgba(160, 120, 20, .3); font-weight: 600; }
+.fc .plain { padding-left: 1.2rem; margin: var(--cds-gap-sm) 0 0; }
+.fc .plain li { font-size: var(--cds-font-size-body); line-height: 1.55; margin-bottom: var(--cds-gap-xs); }
+.fc button.more { font: inherit; font-size: var(--cds-font-size-caption); margin-top: var(--cds-gap-sm); padding: var(--cds-pad-xs) var(--cds-pad-sm); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background: var(--color-bg); color: var(--color-fg); cursor: pointer; }
 [data-dash-source-state=refreshing] { opacity: .5; transition: opacity var(--cds-dur-slow); }
 </style>
 
 <div class="fc">
   <header id="top">
-    <h1>2026 Senate &amp; House forecast by state</h1>
-    <p class="take">Democrats win the Senate in <b data-draw="takeSen" data-source="chamber_summary" data-field="dem_control_pct" data-where="chamber=Senate">—</b>% of simulations and the House in <b data-draw="takeHouse" data-source="chamber_summary" data-field="dem_control_pct" data-where="chamber=House">—</b>%. Built from polls, district and state partisanship, incumbency, candidate fundraising and published race ratings. Forecast as of <span data-draw="asof" data-source="chamber_summary" data-field="as_of" data-where="chamber=Senate">—</span>; Election Day is November 3, 2026.</p>
+    <h1>2026 Senate &amp; House forecast, and how it did</h1>
+    <p class="take">Democrats won both chambers, with <b><span data-draw="rs" data-ch="Senate" data-source="results_summary" data-field="dem_seats" data-where="chamber=Senate">—</span></b> Senate seats and <b><span data-draw="rs" data-ch="House" data-source="results_summary" data-field="dem_seats" data-where="chamber=House">—</span></b> House seats. The final forecast favored them in both, at <b><span data-draw="takeSen" data-source="chamber_summary" data-field="dem_control_pct" data-where="chamber=Senate">—</span>%</b> for the Senate and <b><span data-draw="takeHouse" data-source="chamber_summary" data-field="dem_control_pct" data-where="chamber=House">—</span>%</b> for the House, but it expected smaller majorities: both totals came in above its 80% range.</p>
+    <p class="muted">Forecast made on Election Day, <span data-draw="asof" data-source="chamber_summary" data-field="as_of" data-where="chamber=Senate">—</span>, before the polls closed, and not changed since. Results as of <span data-draw="rs" data-ch="Both" data-source="results_summary" data-field="results_as_of" data-where="chamber=Both">—</span>. Senate seats include independents who caucus with Democrats.</p>
   </header>
 
+  <section id="results">
+    <h2>How the forecast did</h2>
+    <div class="tiles">
+      <div class="tile"><div class="lab">Senate: Democratic seats won</div><div class="big"><span data-draw="rs" data-ch="Senate" data-source="results_summary" data-field="dem_seats" data-where="chamber=Senate">—</span></div><div class="sub">forecast <span data-draw="rs" data-ch="Senate" data-source="results_summary" data-field="forecast_median" data-where="chamber=Senate">—</span>, 80% range <span data-draw="rs" data-ch="Senate" data-source="results_summary" data-field="forecast_p10" data-where="chamber=Senate">—</span>–<span data-draw="rs" data-ch="Senate" data-source="results_summary" data-field="forecast_p90" data-where="chamber=Senate">—</span></div></div>
+      <div class="tile"><div class="lab">House: Democratic seats won</div><div class="big"><span data-draw="rs" data-ch="House" data-source="results_summary" data-field="dem_seats" data-where="chamber=House">—</span></div><div class="sub">forecast <span data-draw="rs" data-ch="House" data-source="results_summary" data-field="forecast_median" data-where="chamber=House">—</span>, 80% range <span data-draw="rs" data-ch="House" data-source="results_summary" data-field="forecast_p10" data-where="chamber=House">—</span>–<span data-draw="rs" data-ch="House" data-source="results_summary" data-field="forecast_p90" data-where="chamber=House">—</span></div></div>
+      <div class="tile"><div class="lab">Races where the favorite won</div><div class="big"><span data-draw="rs" data-ch="Both" data-source="results_summary" data-field="called_right" data-where="chamber=Both">—</span> of <span data-draw="rs" data-ch="Both" data-source="results_summary" data-field="races" data-where="chamber=Both">—</span></div><div class="sub"><span data-draw="rs" data-ch="Both" data-source="results_summary" data-field="competitive_right" data-where="chamber=Both">—</span> of the <span data-draw="rs" data-ch="Both" data-source="results_summary" data-field="competitive" data-where="chamber=Both">—</span> competitive ones</div></div>
+      <div class="tile"><div class="lab">Average miss on the margin</div><div class="big"><span data-draw="rs" data-ch="Both" data-source="results_summary" data-field="avg_miss" data-where="chamber=Both">—</span> pts</div><div class="sub">Democrats beat it by <span data-draw="rs" data-ch="Both" data-source="results_summary" data-field="avg_lean" data-where="chamber=Both">—</span> on average</div></div>
+    </div>
+
+    <div class="grid2">
+      <div class="card" id="margins">
+        <h3>Projected and actual margin, every race</h3>
+        <p class="muted">Each dot is a race. On the diagonal the projection was exact; above it, Democrats did better than projected. Orange dots are races the favorite lost.</p>
+        <div class="chart" data-draw="marginChart" data-source="races"></div>
+      </div>
+      <div class="card" id="chances">
+        <h3>Did the win chances hold up?</h3>
+        <p class="muted">Races grouped by the win chance the Democrat was given, with the Democratic wins that implied and the number that happened. If the chances had been right, the last two columns would be close.</p>
+        <div class="tbl" data-draw="chances" data-source="results_chances"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top: var(--cds-gap-md)" id="what-missed">
+      <h3>What it got wrong</h3>
+      <ul class="plain">
+        <li><b>The misses nearly all ran one way.</b> Of the <span data-draw="rs" data-ch="Both" data-source="results_summary" data-field="called_wrong" data-where="chamber=Both">—</span> races the favorite lost, <span data-draw="rs" data-ch="Both" data-source="results_summary" data-field="wrong_dem_wins" data-where="chamber=Both">—</span> were won by Democrats. The forecast gave Democrats a <span data-draw="rs" data-ch="Senate" data-source="results_summary" data-field="chance_this_many_pct" data-where="chamber=Senate">—</span>% chance of this many Senate seats or more, and <span data-draw="rs" data-ch="House" data-source="results_summary" data-field="chance_this_many_pct" data-where="chamber=House">—</span>% in the House.</li>
+        <li><b>It leaned the wrong way on the polls.</b> It assumed polls overstated Democrats by <span data-draw="lean" data-source="national" data-field="value" data-row="1">—</span> points, as they had on average in recent midterms. In the <span data-draw="rs" data-ch="Both" data-source="results_summary" data-field="polled" data-where="chamber=Both">—</span> races that had polls and a margin to compare, its poll averages instead understated Democrats by <span data-draw="rs" data-ch="Both" data-source="results_summary" data-field="poll_lean" data-where="chamber=Both">—</span> points.</li>
+        <li><b>Too few races landed inside their ranges.</b> About 80% should have. In the Senate <span data-draw="rs" data-ch="Senate" data-source="results_summary" data-field="in_range_pct" data-where="chamber=Senate">—</span>% did, and in the House <span data-draw="rs" data-ch="House" data-source="results_summary" data-field="in_range_pct" data-where="chamber=House">—</span>%.</li>
+      </ul>
+    </div>
+
+    <h2 id="wrong-calls">Races the favorite lost</h2>
+    <p class="muted">Most confident wrong calls first. Click a race to open it in the state-by-state list below.</p>
+    <div class="card"><div data-draw="wrongCalls" data-source="races"></div></div>
+    <p class="note">Results come from the race tables on Wikipedia's 2026 <a href="https://en.wikipedia.org/wiki/2026_United_States_Senate_elections" target="_blank" rel="noopener">Senate</a> and <a href="https://en.wikipedia.org/wiki/2026_United_States_House_of_Representatives_elections" target="_blank" rel="noopener">House</a> election pages (CC BY-SA), checked against the Associated Press counts <a href="https://apps.npr.org/2026-election-results/" target="_blank" rel="noopener">published by NPR</a>. A margin is the gap between the leading candidate on each side, using the final round where there was a runoff or ranked-choice count. <span data-draw="rs" data-ch="Both" data-source="results_summary" data-field="races_with_margin" data-where="chamber=Both">—</span> of the <span data-draw="rs" data-ch="Both" data-source="results_summary" data-field="races" data-where="chamber=Both">—</span> races have one; the others had no Democrat or no Republican in the final round. A competitive race is one where each side had at least a 5% chance.</p>
+  </section>
+
   <section id="overview">
+    <h2>What the final forecast said</h2>
+    <p class="muted">The forecast as it stood on Election Day, with the actual results marked.</p>
     <div class="tiles">
       <div class="tile"><div class="lab">Senate: Democratic control</div><div class="big"><span data-draw="senD" data-source="chamber_summary" data-field="dem_control_pct" data-where="chamber=Senate">—</span>%</div><div class="sub">51+ seats incl. King and Sanders</div></div>
       <div class="tile"><div class="lab">Senate: Republican control</div><div class="big"><span data-draw="senR" data-source="chamber_summary" data-field="gop_control_pct" data-where="chamber=Senate">—</span>%</div><div class="sub">50+ seats, VP breaks ties</div></div>
@@ -130,7 +175,7 @@ window.dash = (function () {
     <div class="grid2">
       <div class="card" id="senate-dist">
         <h3>Senate: how many seats Democrats end up with</h3>
-        <p class="muted">Share of 40,000 simulations by Democratic-caucus seats. Blue bars are Democratic majorities (51+). Independents who haven't picked a caucus are not counted.</p>
+        <p class="muted">Share of 40,000 simulations by Democratic-caucus seats. Blue bars are Democratic majorities (51+). Independents who hadn't picked a caucus are not counted.</p>
         <div class="chart" data-draw="distSenate" data-source="seat_distribution"></div>
       </div>
       <div class="card" id="house-dist">
@@ -142,7 +187,7 @@ window.dash = (function () {
 
     <div class="card" id="over-time" style="margin-top: var(--cds-gap-md)">
       <h3>Forecast over time</h3>
-      <p class="muted">Chance of Democratic control on each day the forecast was run. Polls, ratings and fundraising are refreshed daily.</p>
+      <p class="muted">Chance of Democratic control on each day the forecast was run. Polls, ratings and fundraising were refreshed daily up to Election Day.</p>
       <div class="chart" data-draw="history" data-source="history"></div>
     </div>
 
@@ -166,7 +211,7 @@ window.dash = (function () {
     </div>
 
     <h2 id="closest">Closest races</h2>
-    <p class="muted">The 25 races nearest a coin flip. Click a race to open it in the state-by-state list below.</p>
+    <p class="muted">The 25 races the forecast had nearest a coin flip, with the results. Click a race to open it in the state-by-state list below.</p>
     <div class="card"><div class="tbl" data-draw="closest" data-source="races"></div></div>
   </section>
 
@@ -258,6 +303,45 @@ window.dash = (function () {
   head.forEach(([name, ch, f]) => dash.draw(name, (el) => { const r = one('chamber_summary', (x) => x.chamber === ch); fill(el, r ? r[f] : null); }));
   dash.draw('asof', (el) => { const r = one('chamber_summary', (x) => x.chamber === 'Senate'); fill(el, r ? r.as_of : null); });
 
+  // results
+  dash.draw('rs', (el) => { const r = one('results_summary', (x) => x.chamber === el.dataset.ch); fill(el, r ? r[el.dataset.field] : null); });
+  dash.draw('marginChart', (el) => {
+    const r = rows('races'); el.replaceChildren(); if (!r) return;
+    const data = r.filter((d) => d.miss !== null && d.miss !== undefined).map((d) => ({ x: Number(d.projected_margin), y: Number(d.actual_margin), wrong: d.favorite_won === 'No', d }))
+      .sort((a, b) => a.wrong - b.wrong);
+    const W = Math.max(280, el.clientWidth || 480), H = 320, m = { t: 12, r: 12, b: 42, l: 48 };
+    const lim = Math.ceil(d3.max(data, (d) => Math.max(Math.abs(d.x), Math.abs(d.y))) / 10) * 10;
+    const x = d3.scaleLinear([-lim, lim], [m.l, W - m.r]), y = d3.scaleLinear([-lim, lim], [H - m.b, m.t]);
+    const lab = (v) => v === 0 ? 'Even' : (v > 0 ? 'D+' : 'R+') + Math.abs(v);
+    const ticks = [-60, -40, -20, 0, 20, 40, 60].filter((v) => Math.abs(v) <= lim);
+    const xt = W < 420 ? [-60, -30, 0, 30, 60].filter((v) => Math.abs(v) <= lim) : ticks;
+    const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Projected margin against actual margin for every race');
+    svg.append('g').selectAll('line').data(ticks).join('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', (d) => y(d)).attr('y2', (d) => y(d)).attr('stroke', (d) => d === 0 ? 'var(--cds-chart-axis)' : 'var(--cds-chart-grid)');
+    svg.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', m.t).attr('y2', H - m.b).attr('stroke', 'var(--cds-chart-axis)');
+    svg.append('line').attr('x1', x(-lim)).attr('y1', y(-lim)).attr('x2', x(lim)).attr('y2', y(lim)).attr('stroke', 'var(--cds-chart-reference)').attr('stroke-dasharray', '4 3');
+    const txt = (s) => s.attr('fill', 'var(--color-fg-muted)').style('font-size', 'var(--cds-font-size-caption)');
+    const ya = svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).tickValues(ticks).tickFormat(lab).tickSize(0)); ya.attr('font-size', null).attr('font-family', null); txt(ya.selectAll('text')); ya.select('.domain').remove();
+    const xa = svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues(xt).tickFormat(lab).tickSize(0).tickPadding(6)); xa.attr('font-size', null).attr('font-family', null); txt(xa.selectAll('text')); xa.select('.domain').remove();
+    txt(svg.append('text')).attr('x', (m.l + W - m.r) / 2).attr('y', H - 6).attr('text-anchor', 'middle').text('Projected margin');
+    txt(svg.append('text')).attr('x', m.l + 6).attr('y', m.t + 12).text('Actual margin');
+    const dots = svg.append('g').selectAll('circle').data(data).join('circle').attr('cx', (d) => x(d.x)).attr('cy', (d) => y(d.y)).attr('r', (d) => d.wrong ? 4 : 3)
+      .attr('fill', (d) => d.wrong ? dash.colors[1] : 'var(--color-fg-muted)').attr('fill-opacity', (d) => d.wrong ? 0.95 : 0.4);
+    const tip = d3.select(el).append('div').attr('class', 'tip').style('display', 'none');
+    const off = () => { tip.style('display', 'none'); dots.attr('stroke', null); };
+    svg.on('mousemove', (ev) => {
+      const [sx, sy] = d3.pointer(ev), [px, py] = d3.pointer(ev, el);
+      const near = d3.least(data, (d) => Math.hypot(x(d.x) - sx, y(d.y) - sy));
+      if (!near || Math.hypot(x(near.x) - sx, y(near.y) - sy) > 24) return off();
+      dots.attr('stroke', (d) => d === near ? 'var(--color-fg)' : null);
+      tip.style('display', null).selectAll('*').remove();
+      tip.append('div').attr('class', 'k').text(near.d.state + ' · ' + near.d.seat);
+      tip.append('div').text('Projected ' + near.d.projection + ', actual ' + near.d.result);
+      tip.append('div').text('Won by ' + near.d.winner);
+      const tw = tip.node().offsetWidth;
+      tip.style('left', Math.min(Math.max(0, px + 10), el.clientWidth - tw) + 'px').style('top', Math.max(0, py - 70) + 'px');
+    }).on('mouseleave', off);
+  });
+
   // forecast over time
   dash.draw('history', (el) => {
     const h = rows('history');
@@ -312,7 +396,8 @@ window.dash = (function () {
     if (!all || !sum) return;
     const data = all.filter((d) => d.chamber === chamber).map((d) => ({ s: Number(d.dem_seats), p: Number(d.prob_pct) }));
     const need = Number(sum.seats_for_control);
-    const W = Math.max(280, el.clientWidth || 480), H = 220, m = { t: 10, r: 10, b: 30, l: 36 };
+    const res = one('results_summary', (x) => x.chamber === chamber);
+    const W = Math.max(280, el.clientWidth || 480), H = 230, m = { t: 26, r: 10, b: 30, l: 36 };
     const x = d3.scaleBand(data.map((d) => d.s), [m.l, W - m.r]).paddingInner(0.15);
     const y = d3.scaleLinear([0, d3.max(data, (d) => d.p) * 1.1], [H - m.b, m.t]);
     const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
@@ -334,6 +419,12 @@ window.dash = (function () {
     const xl = x(need);
     if (xl !== undefined) svg.append('line').attr('x1', xl - x.step() * 0.075).attr('x2', xl - x.step() * 0.075).attr('y1', m.t).attr('y2', H - m.b)
       .attr('stroke', 'var(--cds-chart-reference)').attr('stroke-dasharray', '4 3');
+    const xr = res ? x(Number(res.dem_seats)) : undefined;
+    if (xr !== undefined) {
+      const c = xr + x.bandwidth() / 2;
+      svg.append('line').attr('x1', c).attr('x2', c).attr('y1', m.t - 4).attr('y2', H - m.b).attr('stroke', 'var(--color-fg)').attr('stroke-width', 2).style('pointer-events', 'none');
+      svg.append('text').attr('x', Math.min(c, W - m.r - 40)).attr('y', 14).attr('text-anchor', 'middle').attr('fill', 'var(--color-fg)').style('font-size', 'var(--cds-font-size-caption)').style('font-weight', 600).text('Actual: ' + res.dem_seats);
+    }
     const tip = d3.select(el).append('div').attr('class', 'tip').style('display', 'none');
     bars.on('mousemove', (ev, d) => {
       const [px, py] = d3.pointer(ev, el);
@@ -379,6 +470,7 @@ window.dash = (function () {
         const v = r[c.f];
         if (c.f === 'dem_win_pct') return probCell(td, v);
         if (c.f === 'rating') { const s = document.createElement('span'); s.className = 'pill ' + pillClass(r); s.textContent = v; td.appendChild(s); return; }
+        if (c.f === 'favorite_won' && v === 'No') { const s = document.createElement('span'); s.className = 'pill pW'; s.textContent = v; td.appendChild(s); return; }
         if (c.num) td.className = 'num';
         td.textContent = v === null || v === undefined || v === '' ? '—' : String(v);
       });
@@ -387,14 +479,36 @@ window.dash = (function () {
     return table;
   }
 
+  function openRace(id) {
+    const row = rows('races').find((x) => x.id === id);
+    ui.state = row.state; ui.sel = id; ui.ch = 'all'; ui.comp = false; ui.q = ''; document.querySelectorAll('.f-q').forEach((q) => { q.value = ''; });
+    syncControls(); dash.draw('states'); dash.draw('stateSelect');
+    const t = document.querySelector('#by-state'); if (t) { t.scrollIntoView(); dash.setLink('by-state'); }
+  }
+
+  // races the favorite lost
+  dash.draw('wrongCalls', (el) => {
+    const r = rows('races'); el.replaceChildren(); if (!r) { el.textContent = '—'; return; }
+    const list = r.filter((x) => x.favorite_won === 'No').sort((a, b) => b.favorite_pct - a.favorite_pct);
+    const wrap = document.createElement('div'); wrap.className = 'tbl'; el.appendChild(wrap);
+    wrap.appendChild(raceTable(ui.allWrong ? list : list.slice(0, 12), [
+      { f: 'state', label: 'State' }, { f: 'seat', label: 'Seat' }, { f: 'result', label: 'Result' }, { f: 'projection', label: 'Projected' },
+      { f: 'winner', label: 'Winner' }, { f: 'dem_win_pct', label: 'Dem / Ind win %', num: true }, { f: 'n_polls', label: 'Polls', num: true },
+    ], { onClick: openRace }));
+    if (list.length > 12) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'more'; b.setAttribute('aria-expanded', String(!!ui.allWrong));
+      b.textContent = ui.allWrong ? 'Show fewer' : 'Show all ' + list.length; b.onclick = () => { ui.allWrong = !ui.allWrong; dash.draw('wrongCalls'); const n = el.querySelector('button.more'); if (n) n.focus(); }; el.appendChild(b);
+    }
+  });
+
   // closest races
   dash.draw('closest', (el) => {
     const r = rows('races'); el.replaceChildren(); if (!r) { el.textContent = '—'; return; }
     const list = r.filter((x) => x.projected_margin !== null).sort((a, b) => a.closeness - b.closeness).slice(0, 25);
     el.appendChild(raceTable(list, [
       { f: 'state', label: 'State' }, { f: 'seat', label: 'Seat' }, { f: 'dem_side', label: 'Democrat / independent' }, { f: 'gop_side', label: 'Republican' },
-      { f: 'projection', label: 'Projected margin' }, { f: 'dem_win_pct', label: 'Dem / Ind win %', num: true }, { f: 'rating', label: 'Rating' },
-    ], { onClick: (id) => { const row = r.find((x) => x.id === id); ui.state = row.state; ui.sel = id; syncControls(); dash.draw('states'); dash.draw('stateSelect'); const t = document.querySelector('#by-state'); if (t) { t.scrollIntoView(); dash.setLink('by-state'); } } }));
+      { f: 'projection', label: 'Projected margin' }, { f: 'dem_win_pct', label: 'Dem / Ind win %', num: true }, { f: 'result', label: 'Result' }, { f: 'favorite_won', label: 'Favorite won?' },
+    ], { onClick: openRace }));
   });
 
   // state select
@@ -425,6 +539,9 @@ window.dash = (function () {
     const box = document.createElement('div'); box.className = 'detail';
     const h = document.createElement('h3'); h.textContent = r.state + ' · ' + r.seat; box.appendChild(h);
     const g = document.createElement('div'); g.className = 'kv'; box.appendChild(g);
+    kv(g, 'Winner', r.id, 'winner', r.winner);
+    kv(g, 'Result', r.id, 'result', r.result);
+    kv(g, 'Inside the 80% range?', r.id, 'in_range', r.in_range);
     kv(g, 'Candidates on the ballot', r.id, 'candidates', r.candidates);
     kv(g, 'Incumbent', r.id, 'incumbent', r.incumbent);
     kv(g, 'Partisan lean (Cook PVI)', r.id, 'pvi', r.pvi);
@@ -475,7 +592,7 @@ window.dash = (function () {
     const cols = [
       { f: 'seat', label: 'Seat' }, { f: 'dem_side', label: 'Democrat / independent' }, { f: 'gop_side', label: 'Republican' },
       { f: 'incumbent', label: 'Incumbent' }, { f: 'pvi', label: 'PVI' }, { f: 'poll_avg_label', label: 'Poll avg' }, { f: 'n_polls', label: 'Polls', num: true },
-      { f: 'projection', label: 'Projected margin' }, { f: 'dem_win_pct', label: 'Dem / Ind win %', num: true }, { f: 'rating', label: 'Rating' }, { f: 'flip', label: 'Flip?' },
+      { f: 'projection', label: 'Projected margin' }, { f: 'dem_win_pct', label: 'Dem / Ind win %', num: true }, { f: 'rating', label: 'Rating' }, { f: 'flip', label: 'Flip expected?' }, { f: 'result', label: 'Result' }, { f: 'favorite_won', label: 'Favorite won?' },
     ];
     names.forEach((st) => {
       const list = by.get(st);
@@ -503,6 +620,7 @@ window.dash = (function () {
   dash.draw('backtest', (el) => simpleTable(el, 'backtest', 'method', [['test', 'Test'], ['method', 'Method'], ['rmse', 'Avg miss (pts)', true]]));
   dash.draw('sensitivity', (el) => simpleTable(el, 'sensitivity', 'variant', [['variant', 'Setting'], ['senate_dem_control_pct', 'Senate Dem %', true], ['house_dem_control_pct', 'House Dem %', true], ['house_dem_median', 'House Dem seats', true]]));
   dash.draw('calibration', (el) => simpleTable(el, 'calibration', 'bin', [['bin', 'Forecast Dem win chance'], ['predicted_dem_win_pct', 'Avg forecast %', true], ['observed_dem_win_pct', 'Dems actually won %', true], ['races', 'Races', true]]));
+  dash.draw('chances', (el) => simpleTable(el, 'results_chances', 'bin', [['bin', 'Win chance'], ['races', 'Races', true], ['expected_wins', 'Expected', true], ['actual_wins', 'Actual', true]]));
   dash.draw('errors', (el) => simpleTable(el, 'error_structure', 'component', [['component', 'Layer'], ['sd_points', 'Typical miss (pts)', true]]));
 
   // what if the polls are wrong

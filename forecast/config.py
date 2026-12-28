@@ -18,6 +18,7 @@ PAGE = ROOT / 'page'               # page source (shared with the Claude dashboa
 USER_AGENT = os.environ.get('FORECAST_UA', 'ElectionForecast2026/1.0 (research; contact via repository)')
 
 ELECTION_DAY = date(2026, 11, 3)
+FINAL_FORECAST = '2026-11-03'     # the last forecast stored before the polls closed: the one the page shows and scores
 
 def as_of() -> date:
     """Forecast date: FORECAST_ASOF=YYYY-MM-DD to replay a past day, else today."""

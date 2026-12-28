@@ -5,14 +5,14 @@ from pathlib import Path
 from . import config as C
 
 DATASETS = ['races', 'chamber_summary', 'seat_distribution', 'national', 'polls', 'backtest', 'calibration',
-            'error_structure', 'sensitivity', 'history', 'scenarios', 'poll_misses']
+            'error_structure', 'sensitivity', 'history', 'scenarios', 'poll_misses', 'results_summary', 'results_chances']
 
 SHELL = """<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>2026 Senate &amp; House forecast by state</title>
+<title>2026 Senate &amp; House forecast, and how it did</title>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
 <style>
 :root {
